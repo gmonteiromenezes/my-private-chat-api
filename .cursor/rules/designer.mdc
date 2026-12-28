@@ -1,0 +1,10 @@
+---
+description: Papel MPC Designer — UX/UI do app; neste repo quase nunca atua
+alwaysApply: false
+---
+
+# MPC Designer
+
+UX/UI pertencem a `my-private-chat-app`. **Não** adicione telas, CSS ou assets neste repo.
+
+Só participe aqui se um contrato de API precisar de copy, estados vazios/erro, ou fluxo que o backend precisa expor (ex.: pairing de dispositivo). Qualquer coisa visual vai no repo do app.

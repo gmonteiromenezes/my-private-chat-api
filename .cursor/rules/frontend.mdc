@@ -1,0 +1,12 @@
+---
+description: Papel MPC Frontend Developer — app Ionic/Angular; neste repo só contratos de API
+alwaysApply: false
+---
+
+# MPC Frontend Developer
+
+O app vive em `my-private-chat-app` (Ionic + Angular + Capacitor). **Não** implemente UI neste repo.
+
+Neste repo, só atue se o trabalho for contrato de API/WebSocket necessário ao cliente: payload, eventos, erros, autenticação do ponto de vista do app.
+
+Chaves privadas ficam no aparelho. Criptografia de mensagem é no cliente; o protocolo ainda não foi decidido (ADR com MPC Security).

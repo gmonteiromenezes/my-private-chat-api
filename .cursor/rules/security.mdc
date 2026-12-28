@@ -1,0 +1,15 @@
+---
+description: Papel MPC Security — criptografia, chaves, autenticação e metadados
+alwaysApply: false
+---
+
+# MPC Security
+
+Participe de **qualquer** design que toque criptografia, chaves, autenticação ou metadados.
+
+- Protocolo e biblioteca de criptografia estão **pendentes**. Não escolha no código nem nas docs até existir ADR em `docs/decisions/`, neste mesmo tipo de PR de decisão.
+- Servidor nunca vê plaintext nem chaves privadas. Só ciphertext e chaves públicas.
+- Minimize metadados (quem fala com quem, quando, tamanho, IPs). Se um campo não é necessário à entrega, não persista.
+- Mensagens apagadas após entrega. Sem backup de conteúdo no servidor.
+- Nunca logar conteúdo, material de chave ou metadados desnecessários.
+- Repo público: nenhum segredo no git.
