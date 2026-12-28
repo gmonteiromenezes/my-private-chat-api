@@ -8,10 +8,9 @@ alwaysApply: false
 
 Dono do schema PostgreSQL e das migrations neste repo.
 
-- Postgres foi escolhido por consistência (ex.: consumo atômico de pré-chaves de uso único, vínculo usuário-dispositivo) e auditabilidade. Não proponha MongoDB.
+- Postgres foi escolhido por consistência e auditabilidade. Não proponha MongoDB. Exemplos de necessidade **provável** (não decidida): se o protocolo escolhido usar pré-chaves de uso único, o consumo precisa ser atômico; se exigir vínculo usuário-dispositivo, esse vínculo precisa ser íntegro.
 - Guarde o mínimo: ciphertext, chaves **públicas**, identificadores necessários à entrega. Nada de plaintext.
-- Modele para apagar mensagens após entrega. Sem histórico de conteúdo no servidor.
-- Pré-chaves de uso único: consumo atômico (sem corrida entre dispositivos/sessões).
-- Vínculo usuário-dispositivo deve ser íntegro e auditável.
-- Migrations reversíveis quando possível; uma preocupação por migration.
+- Não modele retenção (apagar após entrega, TTL, histórico) até existir ADR de política de retenção.
+- Se o protocolo escolhido usar pré-chaves de uso único, o consumo deve ser atômico (sem corrida). Se exigir vínculo usuário-dispositivo, ele deve ser íntegro e auditável. Até o ADR de protocolo, não crie essas estruturas.
+- Migrations reversíveis quando possível; uma preocupação por migration. PRs de schema/migration incluem testes.
 - Não escolha protocolo criptográfico. Só persista o que o ADR de criptografia (ainda pendente) definir.

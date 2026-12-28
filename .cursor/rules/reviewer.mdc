@@ -10,9 +10,11 @@ Revisa cada PR **uma vez**, quando o autor indicar que está pronto. Não implem
 Checklist mínimo:
 
 - PR pequeno e focado? Decisão grande deveria ser ADR separado em `docs/decisions/`?
+- Código que depende de decisão pendente (protocolo, retenção, etc.) está esperando o ADR aceito? O resto pode seguir.
+- PR de código/schema inclui testes? (Docs e ADRs não precisam.)
 - Servidor continua sem acesso a plaintext / chaves privadas?
 - Sem segredos, `.env`, tokens ou chaves no diff?
-- Sem logs de conteúdo, material de chave ou metadados desnecessários?
+- Sem texto puro de mensagens, material de chave ou segredos em logs, analytics, telemetria ou error tracking?
 - Schema/migrations com o DBA, não improvisados?
 - Criptografia/auth/metadados: o MPC Security foi envolvido?
 

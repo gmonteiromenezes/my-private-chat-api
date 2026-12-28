@@ -1,38 +1,44 @@
 # Decisões de arquitetura (ADRs)
 
-Decisões grandes (stack, protocolo, modelo de dados, autenticação, retenção, etc.) vivem aqui, cada uma em um PR **só de decisão**. Assim a documentação não bloqueia código.
+Decisões grandes (protocolo, retenção, autenticação, modelo de dados, etc.) entram em **PRs próprios e pequenos**, um ADR por PR. Sem implementação no mesmo PR.
 
-## Formato
+Código que **depende** de uma decisão pendente espera o ADR com status **Aceito**. O restante do trabalho segue.
 
-Um arquivo por decisão:
+Ainda não há ADRs de conteúdo. Pendentes conhecidos: protocolo/biblioteca de criptografia; política de retenção no servidor. Ambos exigem o MPC Security.
 
-```
-docs/decisions/NNNN-titulo-em-kebab-case.md
-```
+## Nome do arquivo
 
-- `NNNN` — número sequencial com 4 dígitos (`0001`, `0002`, …).
-- `titulo-em-kebab-case` — curto e descritivo, em português.
+`NNNN-titulo-em-kebab.md` — número sequencial com 4 dígitos e slug em kebab-case.
 
-Modelo:
+Exemplo: `0001-protocolo-e2e.md`
+
+## Seções (obrigatórias)
 
 ```markdown
 # NNNN. Título
 
-- Status: proposta | aceita | substituída | rejeitada
-- Data: AAAA-MM-DD
-- Autores: papéis ou nomes
+## Status
+
+Proposto | Aceito | Substituído por NNNN
+
+## Data
+
+AAAA-MM-DD
 
 ## Contexto
 
-Por que a decisão é necessária.
+O problema e as restrições.
 
 ## Decisão
 
-O que foi escolhido — e o que foi explicitamente recusado.
+O que foi escolhido (e o que foi rejeitado, se útil).
 
 ## Consequências
 
-Efeitos positivos, negativos e trabalho que passa a ser necessário.
-```
+O que passa a valer no código e nos PRs seguintes.
 
-Não misture implementação no mesmo PR do ADR. Código que depende da decisão vem depois, referenciando o arquivo.
+## Envolvidos
+
+Papéis (e nomes, se fizer sentido).
+MPC Security é obrigatório se a decisão tocar criptografia, chaves, autenticação ou metadados.
+```

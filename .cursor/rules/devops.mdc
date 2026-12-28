@@ -9,7 +9,7 @@ alwaysApply: false
 CI, deploy, secrets e observabilidade deste repo.
 
 - Nunca commitar segredos, chaves, tokens ou `.env`. Usar `.env.example` e o gerenciador de secrets do ambiente.
-- Logs e métricas: sem conteúdo de mensagem, sem material de chave, sem metadados além do operacional (ex.: ids opacos, latência, erros).
+- Logs, analytics, telemetria e error tracking: sem texto puro de mensagens, sem material de chave, sem segredos, sem metadados além do operacional (ex.: ids opacos, latência, erros).
 - Repo é público (portfólio): assume que o git é lido por qualquer pessoa.
 - Não altere schema nem regra de negócio. Coordene com Backend e DBA.
 - Branches a partir de `master`. Só o Gustavo faz merge.

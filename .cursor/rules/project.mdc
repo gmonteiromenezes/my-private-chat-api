@@ -5,12 +5,12 @@ alwaysApply: true
 
 # Projeto
 
-- Servidor é relay de ciphertext: nunca lê, decifra ou loga conteúdo de mensagens. Chaves privadas nunca saem do aparelho; a API só guarda chaves públicas.
-- Metadados mínimos. Apagar mensagens após entrega. v1 é só chat 1:1.
-- Protocolo/biblioteca de criptografia ainda **não decididos**. Não escolher nem assumir um. Cabe a um ADR com o MPC Security.
+- Servidor é relay de ciphertext: nunca lê ou decifra mensagens. Chaves privadas nunca saem do aparelho; a API só guarda chaves públicas.
+- Guardar o mínimo de metadados. v1 é só chat 1:1.
+- Protocolo/biblioteca de criptografia e política de retenção ainda **não decididos**. Não escolher, assumir nem implementar isso. Cabe a ADRs com o MPC Security.
 - Repo público: nunca commitar segredos, chaves, tokens ou `.env`. Usar `.env.example`.
-- PRs pequenos e focados. Decisões grandes em PRs próprios (`docs/decisions/NNNN-titulo.md`).
+- PRs pequenos e focados. PRs de código incluem testes. Decisões grandes em PRs próprios (`docs/decisions/NNNN-titulo-em-kebab.md`): código que depende de decisão pendente espera o ADR; o resto segue.
 - Conventional Commits. Branches a partir de `master`.
 - Só o Gustavo Menezes faz merge. MPC Reviewer revisa cada PR uma vez quando estiver pronto.
 - MPC Security participa de qualquer design que toque criptografia, chaves, autenticação ou metadados.
-- Nunca logar conteúdo de mensagens, material de chave nem metadados desnecessários.
+- Nunca enviar texto puro de mensagens, material de chave ou segredos em logs, analytics, telemetria ou error tracking.
