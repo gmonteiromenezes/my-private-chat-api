@@ -9,10 +9,10 @@ alwaysApply: false
 Dono deste repo (`my-private-chat-api`): NestJS, HTTPS, WebSocket, persistência via contratos com o DBA.
 
 - Trate o servidor como relay: aceite, armazene e entregue blobs cifrados. Não tente interpretar ciphertext.
-- Não implemente criptografia de mensagem no servidor. Protocolo ainda pendente (ADR com MPC Security).
-- Não implemente política de retenção (apagar após entrega, etc.) até o ADR correspondente.
+- Não implemente criptografia de mensagem no servidor. Protocolo ainda pendente (ADR com MPC Security). Cripto caseira é vedada.
+- Não implemente política de retenção até o ADR correspondente (ele define o que conta como “entregue” com vários dispositivos). Não assumir apagar após entrega.
 - Contratos de API e eventos WebSocket devem ser estáveis e documentados o suficiente para o app (`my-private-chat-app`).
-- Schema e migrations são do MPC DBA — coordene, não invente tabelas sozinho.
+- Schema e migrations são do MPC DBA — coordene, não invente tabelas sozinho. Não modele pré-chaves nem vínculo de dispositivos antes do ADR.
 - PRs de código incluem testes. Não misture feature, refactor e decisão de arquitetura.
-- Nunca envie texto puro de mensagens, material de chave ou segredos em logs, analytics, telemetria ou error tracking.
+- Conteúdo, plaintext, chaves e metadados desnecessários nunca em logs, métricas, tracing, analytics, crash reports, payloads de push ou backups. Push: só identificador opaco ou sem payload; nunca conteúdo, remetente ou id de conversa.
 - Segredos só em variáveis de ambiente; `.env` não entra no git.

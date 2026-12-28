@@ -6,10 +6,11 @@ alwaysApply: false
 
 # MPC DevOps
 
-CI, deploy, secrets e observabilidade deste repo.
+CI, deploy, secrets, observabilidade e backups deste repo.
 
 - Nunca commitar segredos, chaves, tokens ou `.env`. Usar `.env.example` e o gerenciador de secrets do ambiente.
-- Logs, analytics, telemetria e error tracking: sem texto puro de mensagens, sem material de chave, sem segredos, sem metadados além do operacional (ex.: ids opacos, latência, erros).
+- Conteúdo, plaintext, chaves e metadados desnecessários nunca em logs, métricas, tracing, analytics, crash reports, payloads de push ou backups. Push: só identificador opaco ou sem payload; nunca conteúdo, remetente ou id de conversa.
+- Backups do PostgreSQL seguem a mesma retenção e minimização; prazo definido no ADR de retenção. Não inventar TTL de backup antes desse ADR.
 - Repo é público (portfólio): assume que o git é lido por qualquer pessoa.
 - Não altere schema nem regra de negócio. Coordene com Backend e DBA.
 - Branches a partir de `master`. Só o Gustavo faz merge.

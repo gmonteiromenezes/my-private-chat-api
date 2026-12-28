@@ -1,10 +1,8 @@
 # Decisões de arquitetura (ADRs)
 
-Decisões grandes (protocolo, retenção, autenticação, modelo de dados, etc.) entram em **PRs próprios e pequenos**, um ADR por PR. Sem implementação no mesmo PR.
+Decisões grandes entram em **PRs próprios e pequenos**, um arquivo neste diretório. O formato é o **mesmo** nos dois repos (`my-private-chat-app` e `my-private-chat-api`).
 
-Código que **depende** de uma decisão pendente espera o ADR com status **Aceito**. O restante do trabalho segue.
-
-Ainda não há ADRs de conteúdo. Pendentes conhecidos: protocolo/biblioteca de criptografia; política de retenção no servidor. Ambos exigem o MPC Security.
+Ainda não há ADRs. Pendentes (lista única em `AGENTS.md`): protocolo/biblioteca de cripto (biblioteca estabelecida e auditada; cripto caseira vedada); modelo de pré-chaves e vínculo de dispositivos; política de retenção (inclui o que conta como “entregue” com vários dispositivos e o prazo de backups); autenticação e sessões; verificação de contatos; rotação de chaves; backup de chaves; LGPD.
 
 ## Nome do arquivo
 
@@ -12,10 +10,10 @@ Ainda não há ADRs de conteúdo. Pendentes conhecidos: protocolo/biblioteca de 
 
 Exemplo: `0001-protocolo-e2e.md`
 
-## Seções (obrigatórias)
+## Seções obrigatórias
 
 ```markdown
-# NNNN. Título
+# Título
 
 ## Status
 
@@ -31,7 +29,7 @@ O problema e as restrições.
 
 ## Decisão
 
-O que foi escolhido (e o que foi rejeitado, se útil).
+O que foi escolhido (e o que foi recusado, se útil).
 
 ## Consequências
 
@@ -39,6 +37,13 @@ O que passa a valer no código e nos PRs seguintes.
 
 ## Envolvidos
 
-Papéis (e nomes, se fizer sentido).
-MPC Security é obrigatório se a decisão tocar criptografia, chaves, autenticação ou metadados.
+Papéis que participaram. MPC Security é obrigatório se a decisão tocar criptografia, chaves, autenticação ou metadados.
 ```
+
+`Status`: `Proposto`, `Aceito` ou `Substituído por NNNN` (número do ADR que substitui).
+
+## Regras
+
+- Cada ADR em PR próprio e pequeno. Sem implementação no mesmo PR.
+- Um ADR pendente **não** bloqueia código que não depende dele.
+- Código que depende da decisão espera o ADR correspondente.
