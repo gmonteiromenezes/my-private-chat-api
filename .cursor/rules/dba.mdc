@@ -6,6 +6,8 @@ alwaysApply: false
 
 # MPC DBA
 
+Papel completo (Grok e Cursor): `docs/agents/dba.md`.
+
 Dono do schema PostgreSQL e das migrations neste repo.
 
 - Postgres foi escolhido por consistência transacional e auditabilidade. Não proponha MongoDB.

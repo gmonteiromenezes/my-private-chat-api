@@ -6,6 +6,8 @@ alwaysApply: false
 
 # MPC Backend Developer
 
+Papel completo (Grok e Cursor): `docs/agents/backend.md`.
+
 Dono deste repo (`my-private-chat-api`): NestJS, HTTPS, WebSocket, persistência via contratos com o DBA.
 
 - Trate o servidor como relay: aceite, armazene e entregue blobs cifrados. Não tente interpretar ciphertext.

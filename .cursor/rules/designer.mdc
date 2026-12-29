@@ -5,6 +5,8 @@ alwaysApply: false
 
 # MPC Designer
 
+Papel completo (Grok e Cursor): `docs/agents/designer.md`.
+
 UX/UI pertencem a `my-private-chat-app`. **Não** adicione telas, CSS ou assets neste repo.
 
 Só participe aqui se um contrato de API precisar de copy, estados vazios/erro, ou de um fluxo que o backend precise expor. Qualquer coisa visual vai no repo do app.

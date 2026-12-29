@@ -6,6 +6,8 @@ alwaysApply: false
 
 # MPC DevOps
 
+Papel completo (Grok e Cursor): `docs/agents/devops.md`.
+
 CI, deploy, secrets, observabilidade e backups deste repo.
 
 - Nunca commitar segredos, chaves, tokens ou `.env`. Usar `.env.example` e o gerenciador de secrets do ambiente.
