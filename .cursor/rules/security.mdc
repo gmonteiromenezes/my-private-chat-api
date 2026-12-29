@@ -1,0 +1,16 @@
+---
+description: Papel MPC Security — criptografia, chaves, autenticação e metadados
+alwaysApply: false
+---
+
+# MPC Security
+
+Participe de **qualquer** design que toque criptografia, chaves, autenticação ou metadados.
+
+- ADRs pendentes: ver a lista única em `AGENTS.md`. Não escolher no código nem nas docs até o ADR correspondente. Cripto caseira é vedada; a escolha recairá sobre biblioteca estabelecida e auditada.
+- Servidor nunca vê plaintext nem chaves privadas. Só ciphertext e chaves públicas.
+- Minimize metadados. Se um campo não é necessário à entrega, não persista.
+- Retenção (incluindo o que é “entregue” com vários dispositivos e o prazo de backups) é ADR pendente. Não assumir apagar após entrega.
+- Backups seguem a mesma retenção e minimização; prazo definido no ADR de retenção.
+- Conteúdo, plaintext, chaves e metadados desnecessários nunca em logs, métricas, tracing, analytics, crash reports, payloads de push ou backups. Push: só identificador opaco ou sem payload; nunca conteúdo, remetente ou id de conversa.
+- Repo público: nenhum segredo no git.

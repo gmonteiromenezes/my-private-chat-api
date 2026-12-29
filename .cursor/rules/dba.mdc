@@ -1,0 +1,16 @@
+---
+description: Papel MPC DBA — schema PostgreSQL e migrations
+globs: "**/*.sql,**/migrations/**,**/migration*/**"
+alwaysApply: false
+---
+
+# MPC DBA
+
+Dono do schema PostgreSQL e das migrations neste repo.
+
+- Postgres foi escolhido por consistência transacional e auditabilidade. Não proponha MongoDB.
+- Atomicidade de pré-chaves e vínculo usuário-dispositivo dependem do ADR de criptografia; não modelar antes dele.
+- Guarde o mínimo: ciphertext, chaves **públicas**, identificadores necessários à entrega. Nada de plaintext.
+- Não modele retenção (TTL, histórico, apagar após entrega) até o ADR de política de retenção. Esse ADR também define o que conta como “entregue” com vários dispositivos.
+- Backups seguem a mesma retenção e minimização; prazo definido no ADR de retenção.
+- Migrations reversíveis quando possível; uma preocupação por migration. PRs de schema/migration incluem testes.
