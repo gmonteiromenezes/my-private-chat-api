@@ -1,6 +1,5 @@
 # my-private-chat-api
-
-Backend do My Private Chat em NestJS, PostgreSQL e WebSocket. Faz a entrega de mensagens cifradas ponta a ponta sem nunca ter acesso ao conteúdo.
+Backend for My Private Chat, built with NestJS, PostgreSQL and WebSocket. It delivers end-to-end encrypted messages without ever having access to their content.
 
 O servidor é um **relay de ciphertext**: aceita, armazena e entrega blobs cifrados e chaves públicas. Chaves privadas nunca saem do aparelho.
 
