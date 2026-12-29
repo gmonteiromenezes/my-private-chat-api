@@ -6,98 +6,138 @@ Proposto
 
 ## Data
 
-2026-12-28
+2026-12-29
 
 ## Contexto
 
-O My Private Chat é um app mobile de chat 1:1 com criptografia ponta a ponta (E2E). O cliente é Ionic + Angular + Capacitor; a API é Node.js + NestJS + PostgreSQL + WebSocket. O servidor **nunca** lê mensagens: só armazena e entrega blobs cifrados e chaves **públicas**, e guarda o mínimo de metadados. As chaves privadas nunca saem do aparelho. No cliente, a chave privada de identidade fica protegida diretamente pelo Keychain (iOS) / Keystore (Android); o restante do material privado e o estado do protocolo serializados pela biblioteca ficam, por exceção explícita, em um banco local cifrado e excluído de backups, cuja chave de cifra é guardada no Keychain/Keystore (ver Decisão).
+O My Private Chat é um app mobile de chat 1:1 com criptografia ponta a ponta (E2E). O cliente é Ionic + Angular + Capacitor; a API é Node.js + NestJS + PostgreSQL + WebSocket. O servidor **nunca** lê mensagens: só armazena e entrega blobs cifrados e chaves **públicas**, e guarda o mínimo de metadados. As chaves privadas nunca saem do aparelho. No cliente, a chave privada de identidade fica protegida pelo Keychain (iOS) / Keystore (Android); o restante do material privado e o estado do protocolo serializados pela biblioteca ficam, por exceção explícita, em um banco local cifrado e excluído de backups, cuja chave de cifra é guardada no Keychain/Keystore (ver Decisão).
 
 A lista única de decisões pendentes em `AGENTS.md` (idêntica nos dois repos) começa por **protocolo/biblioteca de criptografia**, com a regra de usar biblioteca estabelecida e auditada e de vedar cripto caseira. O modelo de pré-chaves, o schema e os contratos de API que dependem dessa escolha esperam este ADR.
 
-Restrições consideradas:
+Esta revisão substitui a proposta anterior, baseada na libsignal, em razão das decisões do Gustavo:
+
+- A licença **AGPL não é aceita**. Os dois repos continuam públicos, open source e sob **MIT**, e o app combinado precisa sair sob licença permissiva.
+- Por ora o app não será publicado nas lojas (uso pessoal e de amigos), mas a escolha não pode impedir uma publicação futura na App Store ou no Google Play.
+- É aceitável manter um plugin nativo em Swift e Kotlin.
+- Proteção pós-quântica (PQ) no handshake basta para a v1. Protocolo sem PQ só é aceitável se justificado neste ADR.
+
+Outras restrições:
 
 - Chat 1:1 assíncrono (o destinatário pode estar offline), v1 sem grupos. A v1 é **somente iOS e Android**.
-- Cifrar e decifrar **somente no aparelho**; nada de material privado na camada JS/WebView. O plaintext só pode existir na camada JS/WebView em memória, para digitação e exibição na UI; é proibido persisti-lo nessa camada (`localStorage`, IndexedDB, Preferences, cache do WebView). Material privado e plaintext nunca vão para logs/telemetria.
+- Cifrar e decifrar **somente no aparelho**; nada de material privado na camada JS/WebView. O plaintext só pode existir na camada JS/WebView em memória, para digitação e exibição na UI; é proibido persisti-lo nessa camada.
 - O servidor é relay de ciphertext e diretório de chaves públicas; não implementa criptografia de mensagem.
-- Nada de protocolo ou ratchet montado por nós a partir de primitivas.
-- Os dois repos são públicos e estão sob licença **MIT**.
+- Nada de protocolo, handshake ou ratchet montado por nós a partir de primitivas.
 
 ## Opções consideradas
 
-### 1. Signal Protocol (PQXDH + Triple Ratchet) via libsignal oficial
+Fatos verificados em 2026-12-29.
 
-O Signal Protocol combina um acordo de chaves inicial assíncrono — [X3DH](https://signal.org/docs/specifications/x3dh/), hoje substituído pelo [PQXDH](https://signal.org/docs/specifications/pqxdh/), que acrescenta um encapsulamento pós-quântico (KEM) — com o [Double Ratchet](https://signal.org/docs/specifications/doubleratchet/), que dá sigilo futuro (*forward secrecy*) e segurança pós-comprometimento. Na libsignal v0.110.0, toda sessão nova inicializa também o [SPQR](https://signal.org/blog/spqr/), combinando-o com o Double Ratchet no Triple Ratchet. A [libsignal](https://github.com/signalapp/libsignal) é a implementação de referência, escrita em Rust e usada pelos clientes oficiais do Signal.
+### 1. MLS (RFC 9420) via OpenMLS
 
-Fatos verificados em 2026-12-28:
+[MLS](https://www.rfc-editor.org/rfc/rfc9420.html) é um padrão IETF (RFC 9420) para mensageria assíncrona com sigilo futuro e segurança pós-comprometimento. Os membros publicam `KeyPackage`s assinados, que permitem iniciar uma conversa enquanto o destinatário está offline. A [arquitetura do MLS](https://www.rfc-editor.org/rfc/rfc9750.html) separa o serviço de distribuição e entrega (Delivery Service), que só distribui chaves públicas e mensagens, da autenticação das identidades.
 
-- **Manutenção ativa:** última release `v0.110.0`, publicada em 2026-12-18 ([releases](https://github.com/signalapp/libsignal/releases)).
-- **Bindings oficiais:** o README diz que os produtos do repositório são as bibliotecas **Java, Swift e TypeScript** que encapsulam o Rust ([README](https://github.com/signalapp/libsignal#overview)).
-- **TypeScript = Node, não WebView:** o pacote npm [`@signalapp/libsignal-client`](https://www.npmjs.com/package/@signalapp/libsignal-client) traz binários nativos (`.node`) só para Windows, macOS e Linux desktop (x64 e arm64). Não há build oficial para browser/WebView nem para iOS/Android via JavaScript.
-- **Android e iOS nativos:** a Signal publica `org.signal:libsignal-android` (armeabi-v7a, arm64-v8a, x86, x86_64) no Maven `https://build-artifacts.signal.org/libraries/maven/`; o Swift usa SwiftPM com o XCFramework `LibSignalFfi` ([README](https://github.com/signalapp/libsignal#building), [Package.swift](https://github.com/signalapp/libsignal/blob/main/Package.swift)).
-- **PQXDH presente:** a libsignal tem tipos de pré-chave KEM (`KyberPreKeyStore`, `KemKeys`) usados pelo PQXDH ([DataStoreProtocols.swift](https://github.com/signalapp/libsignal/blob/main/swift/Sources/LibSignalClient/DataStoreProtocols.swift)).
-- **SPQR obrigatório em sessões novas:** na v0.110.0, a inicialização de sessão dos dois lados cria o estado SPQR com `min_version: spqr::Version::V1` e o comentário "Require that all clients speak SPQR" ([`ratchet.rs`](https://github.com/signalapp/libsignal/blob/v0.110.0/rust/protocol/src/ratchet.rs)). O envio e o recebimento de mensagens 1:1 usam o Triple Ratchet ([`session_management.rs`](https://github.com/signalapp/libsignal/blob/v0.110.0/rust/protocol/src/session_management.rs), [`triple_ratchet.rs`](https://github.com/signalapp/libsignal/blob/v0.110.0/rust/protocol/src/triple_ratchet.rs)).
-- **Impressões digitais prontas:** há `NumericFingerprintGenerator`, com impressão exibível e escaneável (QR), em Swift e Java ([Fingerprint.swift](https://github.com/signalapp/libsignal/blob/main/swift/Sources/LibSignalClient/Fingerprint.swift)).
-- **Análise e verificação:** o protocolo tem análise formal acadêmica (por exemplo, [Cohn-Gordon et al.](https://eprint.iacr.org/2016/1013) e a análise do handshake, incluindo PQXDH, na [USENIX Security 2025](https://www.usenix.org/conference/usenixsecurity25/presentation/hashimoto-key-exchange)). Em 2026-11-10, o Google DeepMind publicou provas verificadas em Lean, no nível de código de máquina AArch64, cobrindo o handshake PQXDH e o Triple Ratchet da libsignal ([AlphaProof Code](https://google-deepmind.github.io/code-verification)). A Signal mantém um programa de divulgação de vulnerabilidades ([signal.org/security](https://signal.org/security/)). Não encontramos um relatório público de auditoria tradicional de terceiros específico da libsignal; o nível de escrutínio vem do uso em produção pelo Signal, das análises formais e da verificação acima.
-- **Suporte externo:** o README diz que o uso fora do Signal **não é suportado** e que APIs e camadas de ponte podem mudar sem aviso.
-- **Licença:** **AGPL-3.0**, sem exceção para a App Store no texto da licença ([LICENSE](https://github.com/signalapp/libsignal/blob/main/LICENSE); npm declara `AGPL-3.0-only`).
+- **Licença:** [OpenMLS](https://github.com/openmls/openmls) é **MIT** ([Cargo.toml](https://github.com/openmls/openmls/blob/b6ba93c45caede1161d2397e1d346b819ba53d1c/openmls/Cargo.toml)); os provedores de criptografia e de armazenamento SQLite também são MIT.
+- **Auditoria:** [avaliação independente da SRLabs](https://blog.openmls.tech/SRL-OpenMLS_security_assurance_assessment.pdf), financiada pela Sovereign Tech Agency, relatório final de março de 2026. Encontrou oito problemas, de gravidade alta a informativa; segundo o relatório, os desenvolvedores corrigiram todos os problemas de segurança. O relatório não menciona as suítes pós-quânticas, portanto não confirma que elas foram auditadas.
+- **Manutenção:** mantido pela Phoenix R&D e pela CE Labs. A versão publicada mais recente é a **0.10.0**, de 2026-12-22 ([crates.io](https://crates.io/crates/openmls)).
+- **Bindings:** não há binding oficial para Swift ou Kotlin. A documentação oficial lista iOS e Android (aarch64-apple-ios, aarch64-linux-android etc.) entre os alvos compilados no CI, mas sem testes nesses alvos ([README](https://github.com/openmls/openmls/blob/b6ba93c45caede1161d2397e1d346b819ba53d1c/README.md)). É possível criar uma ponte com [UniFFI](https://github.com/mozilla/uniffi-rs), que gera bindings Swift e Kotlin a partir de Rust.
+- **Pós-quântico:** há suítes puras e híbridas com ML-KEM, do rascunho IETF [draft-ietf-mls-pq-ciphersuites](https://datatracker.ietf.org/doc/draft-ietf-mls-pq-ciphersuites/), atrás da feature `draft-ietf-mls-pq-ciphersuites`, desativada por padrão ([types.rs](https://github.com/openmls/openmls/blob/b6ba93c45caede1161d2397e1d346b819ba53d1c/traits/src/types.rs), [provider.rs](https://github.com/openmls/openmls/blob/b6ba93c45caede1161d2397e1d346b819ba53d1c/openmls_rust_crypto/src/provider.rs)). Entre elas está `MLS_128_MLKEM768X25519_AES128GCM_SHA256_Ed25519`, que combina ML-KEM-768 e X25519. O rascunho ainda não é RFC (revisão 09, de 2026-12-23, em avaliação na IESG). Os identificadores dessas suítes mudaram recentemente, e o [changelog](https://github.com/openmls/openmls/blob/main/CHANGELOG.md) avisa que ainda podem mudar. No provedor RustCrypto, a feature ativa a opção `experimental` do `hpke-rs-rust-crypto`.
+- **1:1 como grupo de dois:** o MLS é definido para um grupo de membros e permite criar um grupo, adicionar um único participante e conversar. A introdução da RFC 9420 cita o Double Ratchet como solução comum para duas partes, mas não impõe um tamanho mínimo de grupo maior que dois. É razoável para a v1, desde que o cliente garanta exatamente dois participantes.
 
-Prós: protocolo de mensageria assíncrona mais estudado e implantado; implementação de referência mantida; proteção pós-quântica no handshake (PQXDH) e ao longo da sessão (SPQR); impressões digitais para verificação de contato já implementadas; bindings nativos oficiais para as duas plataformas móveis.
-Contras: licença AGPL-3.0 (ver Riscos e Perguntas abertas); sem suporte oficial para terceiros e API sujeita a mudanças; exige um plugin Capacitor nativo (Swift + Kotlin/Java), porque não roda no WebView; build depende da cadeia Rust/artefatos da Signal.
+Prós: licença permissiva; padrão aberto; auditoria pública recente; única opção permissiva e auditada encontrada com handshake PQ integrado; `KeyPackage` é assinado e validado pela própria biblioteca; serve de base para grupos futuros.
+Contras: mais complexo que um protocolo exclusivamente 1:1 (commits, épocas, ordenação); suítes PQ ainda em rascunho; ponte nativa própria; MLS assina as mensagens e não promete o mesmo nível de negabilidade (*deniability*) do Signal ([RFC 9750, seção 8.2.3](https://www.rfc-editor.org/rfc/rfc9750.html#section-8.2.3)).
 
-### 2. libsodium (primitivas)
+### 2. vodozemac / Olm (Matrix)
 
-[libsodium](https://doc.libsodium.org/) é uma biblioteca de **primitivas** (licença ISC, versão 1.0.23 de 2026-12-21), com builds para iOS, Android e WebAssembly. Ela não implementa um protocolo de mensageria: não há sessões, pré-chaves nem ratchet.
+[vodozemac](https://github.com/matrix-org/vodozemac) implementa em Rust o Olm (Double Ratchet 1:1) e o Megolm (grupos) do Matrix.
 
-Prós: madura, permissiva, multiplataforma.
-Contras: usar libsodium para E2E exigiria **montar nós mesmos** o acordo de chaves, o ratchet, a gestão de pré-chaves e o formato das mensagens. Isso é exatamente cripto caseira, vedada pelo projeto. **Recusada.**
+- **Licença:** **Apache-2.0**.
+- **Auditoria:** [auditoria pública da Least Authority em 2022](https://matrix.org/media/Least%20Authority%20-%20Matrix%20vodozemac%20Final%20Audit%20Report.pdf); o README informa que não houve achados significativos.
+- **Manutenção:** versão **0.12.0**, de 2026-12-02 ([releases](https://github.com/matrix-org/vodozemac/releases)), com correções de segurança recentes.
+- **Bindings:** o próprio crate não tem binding oficial para Swift/Kotlin. O [matrix-rust-sdk](https://github.com/matrix-org/matrix-rust-sdk) usa vodozemac e publica o [`matrix-sdk-crypto-ffi`](https://github.com/matrix-org/matrix-rust-sdk/tree/main/bindings/matrix-sdk-crypto-ffi) (Apache-2.0), baseado em UniFFI, para Android/Kotlin e iOS. Esse binding expõe o `matrix-sdk-crypto`, que segue o modelo de eventos do Matrix; usá-lo fora do Matrix traria dependência desse modelo. O caminho mais direto seria uma ponte UniFFI própria sobre o vodozemac.
+- **Pós-quântico:** a versão publicada **não** tem PQ no handshake. O Olm usa 3DH com X25519. O [PR #120](https://github.com/matrix-org/vodozemac/pull/120), que adiciona PQXDH, continua aberto como rascunho e incompleto. Em 2026-12-04, a issue [matrix-spec#2492](https://github.com/matrix-org/matrix-spec/issues/2492) registrou a proposta de mudar para PQXDH, ainda dependente de limpeza do código e de especificação; ver também o [panorama pós-quântico do Matrix](https://github.com/matrix-org/matrix-spec/issues/2491). Não há data para uma versão estável. A API de baixo nível `low-level-api`, que permite iniciar uma sessão a partir de material externo, existe, mas montar um handshake PQ em cima dela seria criar um protocolo próprio.
 
-### 3. vodozemac / Olm (Matrix)
+Prós: projetado para 1:1, simples, assíncrono, com fallback para quando acabam as chaves de uso único; licença permissiva; usado em produção pelo Matrix.
+Contras: sem PQ; auditoria de 2022; fora do Matrix, a autenticação das chaves de uso único dependeria da integração feita por nós, porque `create_outbound_session` recebe diretamente a chave de identidade e a chave de uso único ([account/mod.rs](https://github.com/matrix-org/vodozemac/blob/0.12.0/src/olm/account/mod.rs)).
 
-[vodozemac](https://github.com/matrix-org/vodozemac) é a implementação em Rust de Olm e Megolm do Matrix, licença **Apache-2.0**, mantida (release `0.12.0` em 2026-12-02). Teve [auditoria independente pública pela Least Authority em 2022](https://matrix.org/blog/2022/05/16/independent-public-audit-of-vodozemac-a-native-rust-reference-implementation-of-matrix-end-to-end-encryption/).
+### 3. Wire core-crypto
 
-Prós: protocolo com ratchet duplo, auditado, licença permissiva.
-Contras: pensado para o ecossistema Matrix (Olm para 1:1 entre dispositivos, Megolm para grupos); é crate Rust, sem binding oficial para Swift, Kotlin ou JS, então precisaríamos escrever e manter nossa própria ponte nativa; sem proteção pós-quântica no handshake equivalente ao PQXDH; correções de segurança recentes (0.11.2, 2026-11-05) mostram manutenção, mas também superfície a acompanhar.
+[core-crypto](https://github.com/wireapp/core-crypto) é a biblioteca da Wire para MLS e Proteus, com armazenamento cifrado e bindings móveis via UniFFI. Está ativa (`v12.0.0`, 2026-12-14). O repositório é **GPL-3.0-only** ([LICENSE](https://github.com/wireapp/core-crypto/blob/main/LICENSE), [Cargo.toml](https://github.com/wireapp/core-crypto/blob/main/Cargo.toml)); só alguns componentes separados usam MPL-2.0. **Recusada** pela licença.
 
-### 4. MLS (RFC 9420) via OpenMLS
+### 4. mls-rs (AWS Labs)
 
-[MLS](https://www.rfc-editor.org/info/rfc9420) é um padrão IETF de mensageria segura, desenhado para **grupos** com entrada e saída eficientes de membros. [OpenMLS](https://github.com/openmls/openmls) é uma implementação em Rust sob licença **MIT**, com [avaliação de segurança pela SRLabs publicada em março de 2026](https://blog.openmls.tech/SRL-OpenMLS_security_assurance_assessment.pdf).
+[mls-rs](https://github.com/awslabs/mls-rs) é outra implementação de MLS, **Apache-2.0 ou MIT**, ativa (crate `0.58.2` em 2026-12-19), com bindings UniFFI próprios no repositório. A [documentação oficial](https://awslabs.github.io/mls-rs/) diz que a biblioteca ainda **não recebeu auditoria de segurança completa** por terceiros, e a tabela de provedores lista apenas as suítes clássicas. **Recusada** por não atender ao requisito de biblioteca auditada.
 
-Prós: padrão aberto, licença permissiva, avaliação recente.
-Contras: complexidade de grupos desnecessária para a v1, que é só 1:1; modelo de entrega (KeyPackages, mensagens de handshake, ordem) diferente do relay simples; crate Rust sem binding oficial para Swift/Kotlin/JS, exigindo ponte própria.
+### 5. Implementações antigas e outras do Signal Protocol
+
+As bibliotecas antigas da Signal são **GPL-3.0** e estão arquivadas: [libsignal-protocol-java](https://github.com/signalapp/libsignal-protocol-java), [libsignal-protocol-c](https://github.com/signalapp/libsignal-protocol-c) e [libsignal-protocol-javascript](https://github.com/signalapp/libsignal-protocol-javascript). Forks dessas bibliotecas herdam a mesma licença, salvo relicenciamento pelos detentores dos direitos. **Recusadas** por licença, abandono e ausência de PQ.
+
+### 6. libsodium, Apple CryptoKit e Google Tink
+
+[libsodium](https://doc.libsodium.org/) (ISC), [Apple CryptoKit HPKE](https://developer.apple.com/documentation/cryptokit/hpke) e [Google Tink](https://github.com/tink-crypto/tink-java) (Apache-2.0) oferecem primitivas de criptografia. HPKE fornece cifragem de chave pública, mas nenhuma delas fornece um protocolo completo de mensageria assíncrona com sessões, pré-chaves, ratchet e tratamento de replay. Montá-lo seria cripto caseira. **Recusadas.**
+
+### 7. libsignal oficial
+
+A [libsignal](https://github.com/signalapp/libsignal) implementa PQXDH e Triple Ratchet e foi a recomendação técnica da versão anterior deste ADR. Ela é **AGPL-3.0** ([LICENSE](https://github.com/signalapp/libsignal/blob/v0.110.0/LICENSE)), o que exigiria distribuir o app combinado sob AGPL. O Gustavo decidiu não aceitar a AGPL e manter o app combinado sob licença permissiva; por isso a libsignal está **recusada**, sem relação com problema técnico de segurança.
 
 ## Decisão
 
-**Proposta:** adotar o **Signal Protocol (PQXDH + Triple Ratchet, isto é, Double Ratchet + SPQR)** usando a **libsignal oficial**, executada **no código nativo** por meio de um **plugin Capacitor próprio**: libsignal Swift no iOS e libsignal Java/Kotlin (`libsignal-android`) no Android. O SPQR não é opcional na v0.110.0: sessões novas o exigem ([`ratchet.rs`](https://github.com/signalapp/libsignal/blob/v0.110.0/rust/protocol/src/ratchet.rs)). Não implementar fallback para sessões sem PQXDH ou sem SPQR.
+**Proposta:** adotar o **MLS (RFC 9420)** com a biblioteca **OpenMLS 0.10.0 ou posterior**, usando obrigatoriamente a suíte híbrida pós-quântica `MLS_128_MLKEM768X25519_AES128GCM_SHA256_Ed25519`, executada **no código nativo** por um **plugin Capacitor próprio**.
 
-- A camada Angular/JS só chama o plugin com **plaintext local** (a mensagem digitada) e recebe de volta **plaintext local** (a mensagem decifrada) e **dados públicos ou cifrados** (chaves públicas, pré-chaves públicas, ciphertext). Chaves privadas, estado de sessão e registros de ratchet **nunca** atravessam a ponte para o WebView. O plaintext pode existir em memória na camada JS enquanto é digitado ou exibido, mas não pode ser persistido nessa camada.
-- Todo o material privado e o estado do protocolo ficam no lado nativo. A chave privada de identidade fica no **Keychain (iOS)** e, no **Android**, é protegida pelo **Keystore**; em ambos os casos, fica fora de backups.
-- **Exceção explícita para o estado serializado:** a libsignal entrega os registros de sessão, pré-chaves e demais estados como bytes serializados, que a aplicação precisa guardar ([`SessionRecord.swift`](https://github.com/signalapp/libsignal/blob/v0.110.0/swift/Sources/LibSignalClient/state/SessionRecord.swift), [`PreKeyRecord.swift`](https://github.com/signalapp/libsignal/blob/v0.110.0/swift/Sources/LibSignalClient/state/PreKeyRecord.swift)). Esses registros, que contêm material privado, e o histórico local de mensagens podem ficar em um **banco local cifrado**, acessado somente pelo código nativo. O banco usa uma solução de armazenamento cifrado estabelecida e auditada, com a chave de cifra guardada no Keychain (iOS) / Keystore (Android). O banco e as chaves que o protegem ficam **excluídos de backups** do sistema e da nuvem (no iOS, excluir o banco do backup e usar acessibilidade `ThisDeviceOnly` no Keychain; no Android, usar `noBackupFilesDir` e regras de exclusão de backup e transferência). Essa é a única exceção à regra "só Keychain/Keystore" do `AGENTS.md` e das regras do app, que devem ser atualizados no repo do app antes da implementação. A escolha concreta do banco passa por revisão do MPC Security.
-- **Plataformas:** a v1 é **somente iOS e Android**. No browser e em `ionic serve`, o plugin **falha fechado**: as operações de criptografia retornam erro, sem fallback para WebAssembly, JavaScript ou envio sem criptografia. A UI pode ser desenvolvida no browser com dados simulados, sem gerar nem usar chaves reais.
-- O pacote `@signalapp/libsignal-client` é **somente para Node** (desktop). Não é usado no app, e o relay NestJS **não precisa dele**.
-- Recusadas: libsodium como base (levaria a cripto caseira); vodozemac e OpenMLS (exigem ponte nativa própria, sem binding oficial para as plataformas do app; OpenMLS é voltado a grupos).
-- A aceitação desta proposta depende da resposta do Gustavo sobre a licença AGPL-3.0. Como o iOS faz parte da v1, **é condição de aceitação** resolver a distribuição na App Store, porque a libsignal não traz permissão adicional para isso (ver Riscos e Perguntas abertas).
-- **Comportamento provisório da v1**, até os ADRs de dispositivos e de backup: cada conta tem **um único aparelho**. Se o usuário perder o aparelho, cria uma **nova identidade**, sem recuperar as chaves nem o histórico anteriores; os contatos veem isso como troca de identidade.
+Cada conversa 1:1 é um grupo MLS interno com **exatamente dois participantes**. Isso não cria a funcionalidade de grupos na v1: o plugin não expõe operação para adicionar um terceiro participante. O cliente confere, ao entrar na conversa e a cada mudança de época, que os participantes são somente ele e o contato esperado, com a suíte definida; caso contrário, rejeita.
+
+A escolha do OpenMLS em vez do vodozemac se deve principalmente ao pós-quântico: ele atende desde a v1 ao requisito de PQ no handshake, sem construir handshake próprio, e tem auditoria mais recente. O custo é uma integração mais trabalhosa.
+
+Não há fallback para suíte clássica, para outra suíte ou para envio sem criptografia.
+
+Antes de implementar o restante, um protótipo nativo em iOS e Android deve confirmar: compilação do OpenMLS com a feature PQ, criação de conversa de dois participantes com `KeyPackage` de uso único e de último recurso, armazenamento cifrado e envio nos dois sentidos. Esse protótipo não é feito neste PR.
+
+### Arquitetura no cliente
+
+- Uma crate Rust própria encapsula o OpenMLS e usa **UniFFI** para gerar bindings **Swift** (iOS) e **Kotlin** (Android). O plugin Capacitor chama esses bindings. Não usar bindings de terceiros sem revisão. A crate Rust contém apenas integração e controle de fluxo; toda a criptografia fica no OpenMLS e em seus provedores.
+- Usar o provedor `openmls_rust_crypto`, salvo se o protótipo mostrar problema, caso em que outro provedor oficial do OpenMLS pode ser escolhido com revisão do MPC Security.
+- Configurar explicitamente `PURE_CIPHERTEXT_WIRE_FORMAT_POLICY`, para enviar e aceitar somente mensagens MLS cifradas, além do `Welcome` inicial, que já protege suas chaves ([config.rs](https://github.com/openmls/openmls/blob/b6ba93c45caede1161d2397e1d346b819ba53d1c/openmls/src/group/mls_group/config.rs)). Ativar a extensão `ratchet_tree` para que o `Welcome` leve o necessário para entrar na conversa.
+- A camada Angular/JS só envia ao plugin **plaintext local** (a mensagem digitada) e recebe **plaintext local** (a mensagem decifrada) e **dados públicos ou cifrados** (chaves públicas, `KeyPackage`s, ciphertext). Chaves privadas e estado do protocolo **nunca** atravessam a ponte para o WebView. O plaintext pode existir em memória na camada JS enquanto é digitado ou exibido, mas não pode ser persistido nessa camada.
+- **Plataformas:** a v1 é **somente iOS e Android**. No browser e em `ionic serve`, o plugin **falha fechado**: as operações de criptografia retornam erro, sem fallback para WebAssembly (incluindo `openmls-wasm`), JavaScript ou envio sem criptografia. A UI pode ser desenvolvida no browser com dados simulados, sem gerar nem usar chaves reais.
+- Desativar em todos os builds as features de depuração do OpenMLS que registram chaves ou conteúdo (`crypto-debug`, `content-debug`).
+
+### Início e andamento da conversa
+
+1. Cada aparelho gera sua chave de assinatura de identidade e publica essa chave pública e vários `KeyPackage`s públicos, assinados por ela.
+2. Quem inicia a conversa obtém um `KeyPackage` do contato. O cliente nativo valida assinatura, validade e suíte com o OpenMLS e confere se a chave de assinatura corresponde à identidade esperada do contato.
+3. O iniciador cria o grupo MLS e adiciona o contato. Envia o `Welcome` e, em seguida, as mensagens cifradas.
+4. O destinatário entra na conversa com o `Welcome` ([criação](https://github.com/openmls/openmls/blob/b6ba93c45caede1161d2397e1d346b819ba53d1c/openmls/src/group/mls_group/creation.rs)) e confere os participantes. O OpenMLS apaga o material privado de um `KeyPackage` de uso único ao processar o `Welcome`.
+5. As mensagens seguintes usam `create_message` e `process_message`. Renovações periódicas de chaves usam `self_update`, com frequência definida no ADR de rotação.
+
+### Armazenamento de chaves no cliente
+
+- Todo o material privado e o estado do protocolo ficam no lado nativo. A chave privada de identidade fica no **Keychain (iOS)** e, no **Android**, é protegida pelo **Keystore**; em ambos os casos, fica fora de backups. Se a integração exigir que o provedor do OpenMLS também grave a chave de assinatura, essa cópia só pode existir no banco cifrado abaixo.
+- **Exceção explícita para o estado serializado:** o OpenMLS persiste grupos, épocas e `KeyPackage`s privados por meio da interface `StorageProvider`. Esse estado e o histórico local de mensagens podem ficar em um **banco local cifrado**, acessado somente pelo código nativo. A proposta é usar o `openmls_sqlite_storage`, que recebe uma conexão `rusqlite` ([storage_provider.rs](https://github.com/openmls/openmls/blob/b6ba93c45caede1161d2397e1d346b819ba53d1c/sqlite_storage/src/storage_provider.rs)); esse provedor não cifra os dados por conta própria. A conexão deve usar **SQLCipher** (edição comunitária, [licença BSD](https://github.com/sqlcipher/sqlcipher/blob/master/LICENSE.md)), com a chave de cifra guardada no Keychain (iOS) / Keystore (Android). A compatibilidade de compilação do SQLCipher com esse provedor em iOS e Android deve ser confirmada no protótipo. Nunca abrir o banco sem cifra; se a chave não estiver disponível, falhar.
+- O banco e as chaves que o protegem ficam **excluídos de backups** do sistema e da nuvem (no iOS, excluir o banco do backup e usar acessibilidade `ThisDeviceOnly` no Keychain; no Android, usar `noBackupFilesDir` e regras de exclusão de backup e transferência). Essa é a única exceção à regra "só Keychain/Keystore" do `AGENTS.md` e das regras do app, que devem ser atualizados no repo do app antes da implementação.
+- Cada operação de cifra ou decifra grava **na mesma transação** o novo estado do protocolo, o consumo de chaves e a mensagem resultante, antes de enviar o ciphertext ou mostrar o plaintext.
+
+### Dispositivos
+
+**Comportamento provisório da v1**, até os ADRs de dispositivos e de backup: cada conta tem **um único aparelho**. Se o usuário perder o aparelho, cria uma **nova identidade**, sem recuperar as chaves nem o histórico anteriores; os contatos veem isso como troca de identidade.
 
 ### Papel do servidor (NestJS + PostgreSQL)
 
 O servidor atua só como **diretório de chaves públicas** e **relay de ciphertext**:
 
-- Guarda e entrega apenas material **público**: chave pública de identidade, pré-chave curva assinada (pública, com assinatura), pré-chaves curvas públicas de uso único, pré-chaves pós-quânticas (KEM) públicas de uso único e pré-chave KEM pública de último recurso, conforme o [PQXDH](https://signal.org/docs/specifications/pqxdh/).
-- **Todas** as pré-chaves KEM, tanto as de uso único quanto a de último recurso, são **assinadas** pela chave de identidade ([`kyber_prekey.rs`](https://github.com/signalapp/libsignal/blob/v0.110.0/rust/protocol/src/state/kyber_prekey.rs)). Antes de iniciar a sessão, o cliente nativo usa a libsignal para verificar as assinaturas da pré-chave curva assinada e da pré-chave KEM; se qualquer uma falhar, aborta ([`session.rs`](https://github.com/signalapp/libsignal/blob/v0.110.0/rust/protocol/src/session.rs)).
-- Entrega de pré-chave de uso único deve ser **atômica** (uma pré-chave nunca é entregue a dois solicitantes), tanto para as curvas quanto para as KEM, aproveitando as transações do PostgreSQL. O schema e a atomicidade só serão modelados depois deste ADR, como diz a regra do DBA.
-- **Esgotamento das pré-chaves de uso único:** cada tipo é tratado de forma independente. Se acabarem as pré-chaves curvas de uso único, o servidor entrega o bundle **sem** pré-chave curva de uso único. Se acabarem as KEM de uso único, entrega a **pré-chave KEM de último recurso**, também assinada. Nunca se inicia sessão sem pré-chave KEM. Esse fallback reduz o sigilo futuro inicial do handshake, mas a sessão continua cifrada.
-- **Reposição:** o servidor permite que o próprio aparelho consulte quantas pré-chaves de uso único restam; quando o estoque estiver baixo, o aparelho gera e publica novas. A busca de bundles tem limite de taxa para dificultar o esgotamento deliberado. Quantidades e limites ficam para o ADR de modelo de pré-chaves.
-- No recebimento, o cliente apaga as pré-chaves privadas de uso único utilizadas. Para a pré-chave KEM de último recurso, registra as combinações já usadas e rejeita repetições, como exige a interface [`KyberPreKeyStore`](https://github.com/signalapp/libsignal/blob/v0.110.0/rust/protocol/src/storage/traits.rs).
-- Recebe, armazena temporariamente e entrega **ciphertext** por HTTPS/WebSocket, sem interpretar o conteúdo.
+- Guarda e entrega apenas material **público**: chave pública de identidade (chave de assinatura), `KeyPackage`s de uso único e um `KeyPackage` de último recurso por aparelho, todos assinados pelo próprio aparelho.
+- Um usuário autenticado só publica chaves para a própria conta.
+- A entrega de um `KeyPackage` de uso único deve ser **atômica** no PostgreSQL: ele é removido do estoque no mesmo ato em que é entregue, e nunca é entregue a dois solicitantes.
+- **Esgotamento:** se não houver `KeyPackage` de uso único válido, o servidor entrega o **`KeyPackage` de último recurso**, previsto na [RFC 9420, seção 16.8](https://www.rfc-editor.org/rfc/rfc9420.html#section-16.8). A conversa continua cifrada com a mesma suíte PQ, mas reutilizar esse `KeyPackage` reduz o sigilo futuro inicial. Se também não houver `KeyPackage` de último recurso válido, o servidor retorna erro e nenhuma conversa é iniciada.
+- **Reposição:** o aparelho consulta quantos `KeyPackage`s restam e publica novos quando o estoque estiver baixo ou perto de expirar. Depois de usar o `KeyPackage` de último recurso, o aparelho o substitui e faz uma atualização de chaves na conversa assim que possível, como recomenda a [RFC 9750](https://www.rfc-editor.org/rfc/rfc9750.html#section-5.1). A busca de `KeyPackage`s exige autenticação e tem limite de taxa. Quantidades, prazos e limites ficam para o ADR de modelo de pré-chaves.
+- Recebe, armazena e entrega **`Welcome` e ciphertext** por HTTPS/WebSocket. O servidor não instala o OpenMLS e não interpreta o conteúdo das mensagens.
+- **Ordenação e início simultâneo:** o envelope externo de transporte contém apenas os identificadores mínimos de entrega. Para mudanças de época, inclui também um identificador opaco da conversa e o número da época. O servidor aceita atomicamente **uma única conversa ativa por par de contas**: se os dois usuários iniciarem a conversa ao mesmo tempo, o que perder descarta localmente a conversa que criou, entra na conversa do outro e cifra nela, novamente, as mensagens pendentes. Para atualizações, o servidor aceita atomicamente **um único commit por conversa e época**; o commit rejeitado não é mesclado pelo cliente, que descarta o estado pendente e processa o commit aceito. O cliente processa as mensagens de atualização na ordem definida pelo servidor.
 - **Nunca** recebe, guarda ou registra chaves privadas, plaintext ou estado de sessão.
-- Não implementa criptografia de mensagem.
 - Prazos de retenção do ciphertext e dos metadados **não** são definidos aqui (ADR de retenção).
 
 ### Verificação de contato
 
-Sem verificação de identidade, um servidor malicioso ou comprometido pode **trocar a chave de identidade** de um contato e fazer um ataque de intermediário (MITM): a verificação das assinaturas das pré-chaves só prova que elas foram assinadas pela chave de identidade recebida, não que essa chave pertence ao contato ([PQXDH, seção 4.1](https://signal.org/docs/specifications/pqxdh/)). **Antes de liberar o app para usuários**, é obrigatório decidir e implementar a verificação de contatos ou, no mínimo, um aviso visível de troca de identidade, sem aceitar silenciosamente uma chave nova.
+Sem verificação de identidade, um servidor malicioso ou comprometido pode **trocar a chave de identidade** de um contato e fazer um ataque de intermediário (MITM): a assinatura de um `KeyPackage` só prova que ele foi assinado pela chave de identidade contida nele, não que essa chave pertence ao contato. O MLS depende de uma camada de autenticação externa ao protocolo, e a RFC 9750 cita a comparação de impressões digitais pelos usuários como uma forma de fazê-la ([RFC 9750, seção 4](https://www.rfc-editor.org/rfc/rfc9750.html#section-4)).
 
-O ADR de verificação de contatos continua pendente. Este ADR registra que a libsignal já oferece impressões digitais numéricas e escaneáveis (`NumericFingerprintGenerator`), que podem servir de base para safety numbers / QR nesse ADR futuro.
+**Antes de liberar o app para usuários**, é obrigatório decidir e implementar a verificação de contatos ou, no mínimo, um aviso visível de troca de identidade, sem aceitar silenciosamente uma chave nova. O ADR de verificação de contatos define a política e a UX; a base será a comparação fora de banda, por código numérico ou QR, das chaves públicas de assinatura dos dois participantes, usando um formato e uma implementação estabelecidos, sem inventar novo protocolo.
 
 ### Push
 
@@ -106,45 +146,40 @@ Mantém-se a regra já existente: push só com identificador opaco ou sem payloa
 ## Consequências
 
 - Código de cripto, pré-chaves e contratos de API de chaves passa a depender deste ADR; só começa depois de ele ser **Aceito**.
-- O app ganha um plugin Capacitor nativo (Swift no iOS, Kotlin/Java no Android) que encapsula a libsignal. A ponte JS é uma superfície sensível e passa por revisão do MPC Security.
-- Fixar versões da libsignal e acompanhar mudanças, já que o uso fora do Signal não é suportado e a API pode mudar.
-- Chaves privadas e estado de sessão ficam no nativo, protegidos por Keychain/Keystore ou, pela exceção definida acima, em banco local cifrado, excluído de backups, com chave de cifra no Keychain/Keystore; proibido persistir esse material no WebView, `localStorage`, Preferences ou logs, analytics, telemetria e crash reports.
+- O app ganha uma crate Rust e um plugin Capacitor nativo (Swift no iOS, Kotlin no Android). A crate, a ponte UniFFI e a ponte JS passam por revisão do MPC Security.
+- Fixar as versões com `Cargo.lock` e acompanhar mudanças do OpenMLS, que ainda está antes da versão 1.0.
+- O código próprio e o app combinado continuam **MIT**. As licenças das dependências e seus avisos devem ser incluídos no app. O OpenMLS usa `hpke-rs`, e a ponte usa UniFFI; ambos são **MPL-2.0** ([hpke-rs](https://crates.io/crates/hpke-rs), [UniFFI](https://crates.io/crates/uniffi)). A MPL-2.0 tem copyleft apenas por arquivo: os arquivos MPL e suas modificações continuam sob MPL, mas podem ser combinados com outros códigos em uma obra maior distribuída sob outra licença ([MPL-2.0, seção 3.3](https://www.mozilla.org/en-US/MPL/2.0/)). Não modifica a licença do código próprio nem impede a publicação nas lojas. Usar essas dependências sem modificação e adicionar ao CI uma verificação de licenças (por exemplo, `cargo-deny`) que bloqueie GPL e AGPL.
 - A API expõe endpoints de publicação e busca de chaves **públicas** e de relay de ciphertext; o MPC Backend e o MPC DBA desenham contratos e schema depois da aceitação.
-- **Licença do app:** a licença MIT atual do código próprio do app **não conflita** com a AGPL-3.0: a MIT é uma licença permissiva, [compatível com a GPL](https://www.gnu.org/licenses/license-list.html#Expat). O código próprio pode continuar MIT, mas o app combinado com a libsignal é distribuído sob AGPL-3.0. Ao distribuir pela App Store ou pelo Google Play, é preciso oferecer a quem recebe o app o **código-fonte correspondente** sob AGPL-3.0, incluindo os scripts necessários para gerar e compilar o binário (seções 1 e 6 da [LICENSE](https://github.com/signalapp/libsignal/blob/v0.110.0/LICENSE)). Isso abrange o plugin nativo e permite obter a versão exata da libsignal usada.
-- **Licença na API:** a API atual não incorpora a libsignal. A seção 13 da AGPL-3.0 exige oferecer o código-fonte a usuários que interagem remotamente com uma versão modificada do programa; ela só afetaria a API se esta incorporasse a libsignal como versão modificada.
-- Testes de interoperabilidade entre iOS e Android e com vetores conhecidos entram nos PRs de implementação.
-- Os PRs de implementação incluem **testes negativos**: rejeição de pré-chave (curva ou KEM) com assinatura inválida; detecção e bloqueio de troca de identidade não aceita; rejeição de replay (mensagem repetida e mensagem inicial repetida, com pré-chave de uso único e com pré-chave KEM de último recurso); tratamento da ausência de pré-chave de uso único (sessão continua cifrada sem pré-chave curva de uso único, usa a KEM de último recurso quando acabarem as KEM de uso único e falha quando não houver pré-chave KEM); e persistência atômica (falha no meio da gravação não deixa o estado de sessão, a mensagem e o consumo de pré-chave inconsistentes).
+- Testes de interoperabilidade entre iOS e Android, com a suíte PQ obrigatória, entram nos PRs de implementação.
+- Os PRs de implementação incluem **testes negativos**: rejeição de `KeyPackage` com assinatura inválida, expirado ou de outra suíte; detecção e bloqueio de troca de identidade não aceita; rejeição de `Welcome` ou commit que inclua um terceiro participante; rejeição de replay (mensagem repetida e `Welcome` repetido, com `KeyPackage` de uso único e de último recurso); rejeição de mensagem cifrada adulterada; ausência de `KeyPackage` de uso único (uso do de último recurso e falha quando também não houver este); entrega concorrente de `KeyPackage`s no servidor sem duplicidade; início simultâneo de conversa e commits concorrentes; falha fechada no browser; e persistência atômica (falha no meio da gravação não deixa o estado do protocolo, a mensagem e o consumo de chave inconsistentes).
 
 ### Fora do escopo (ADRs futuros)
 
-- Modelo de pré-chaves em detalhe (quantidades, intervalos de reposição, pré-chaves de último recurso) e **vínculo de dispositivos / multi-dispositivo**. Até lá, vale o comportamento provisório de um aparelho por conta.
+- Modelo de pré-chaves em detalhe (quantidades, validade, intervalos de reposição, `KeyPackage`s de último recurso) e **vínculo de dispositivos / multi-dispositivo**. Até lá, vale o comportamento provisório de um aparelho por conta.
 - **Backup e restauração de chaves**. Até lá, perder o aparelho significa criar uma nova identidade, sem histórico.
-- **Rotação de chaves**.
-- **Grupos** (fora da v1).
+- **Rotação de chaves**, incluindo a frequência de `self_update`.
+- **Grupos** com mais de dois participantes (fora da v1).
 - **Política de retenção** de ciphertext e metadados, incluindo backups.
 - **Sealed sender** e outras medidas de **minimização de metadados**.
 - **Autenticação e sessões**.
 - **Verificação de contatos** (política e UX). Deve ser decidida, ao menos quanto ao aviso de troca de identidade, antes de liberar o app para usuários; não bloqueia a implementação inicial do plugin.
 - **LGPD**.
+- Assinaturas pós-quânticas.
 
 ### Riscos
 
-- **WebView:** a UI roda em WebView; XSS ou dependência comprometida poderia ler o plaintext exibido ou digitado. Mitigação: material privado nunca no JS; CSP restrita; cuidado com dependências. O plaintext inevitavelmente existe na UI, então a proteção do WebView continua relevante.
-- **Licença AGPL-3.0 e App Store:** a [LICENSE](https://github.com/signalapp/libsignal/blob/v0.110.0/LICENSE) da libsignal v0.110.0 é a AGPL-3.0 sem permissão adicional para a App Store. A permissão que a Signal adicionou em 2016 era para a antiga libsignal-protocol-c ([blog da Signal](https://signal.org/blog/license-update/)). O pedido de uma permissão equivalente para a libsignal atual, [signalapp/libsignal#677](https://github.com/signalapp/libsignal/issues/677), estava **aberto** em 2026-12-28, sem resposta da Signal; a issue aponta tensão entre as seções 6, 10 e 12 da AGPL e os termos da App Store. Como o iOS faz parte da v1, resolver essa questão (por permissão da Signal, outra forma de distribuição no iOS compatível com a licença, ou parecer jurídico) é **condição de aceitação** deste ADR. Publicar o código-fonte correspondente, por si só, não resolve essa tensão.
-- **MITM pelo servidor:** ver Verificação de contato. A decisão sobre verificação ou aviso de troca de identidade é pré-requisito para liberar o app para usuários.
-- **Pós-quântico:** na libsignal v0.110.0, sessões novas usam obrigatoriamente o PQXDH, que protege o handshake, e o [SPQR / Triple Ratchet](https://signal.org/blog/spqr/) (especificação [ML-KEM Braid](https://signal.org/docs/specifications/mlkembraid/)), que acrescenta proteção pós-quântica contínua. O SPQR é aplicado pelas APIs públicas de envio e recebimento, sem código criptográfico próprio. Riscos restantes: a autenticação das chaves de identidade no PQXDH ainda depende de curvas elípticas e não protege contra um adversário quântico **ativo** ([PQXDH, seção 4.8](https://signal.org/docs/specifications/pqxdh/)); o SPQR aumenta o estado persistido e pode aumentar o tamanho das mensagens, o que deve ser medido para definir os limites da API; e atualizações da libsignal podem mudar o formato. Os testes de interoperabilidade iOS/Android devem confirmar que as duas plataformas estabelecem sessões com SPQR.
-- **Suporte e mudanças de API:** uso externo não suportado; atualizações podem quebrar a ponte nativa.
-- **Complexidade nativa:** manter plugin em duas plataformas aumenta o custo de build e CI.
-
-## Perguntas abertas para o Gustavo
-
-1. A licença **AGPL-3.0** da libsignal é aceitável para o app, considerando que o app combinado, distribuído na App Store e no Google Play, terá de oferecer o código-fonte correspondente sob AGPL-3.0, incluindo os scripts de build?
-2. O app continuará **open source**? Hoje os dois repos são públicos sob MIT. O código próprio pode continuar MIT, com o app combinado distribuído sob AGPL-3.0. Se um dia o app for fechado, a AGPL ainda exigiria oferecer o código-fonte correspondente a quem recebe o binário.
-3. **Condição de aceitação:** a v1 inclui iOS, e a libsignal não concede permissão adicional para a App Store ([issue #677](https://github.com/signalapp/libsignal/issues/677)). Como distribuir o iOS: aguardar ou solicitar uma permissão da Signal, consultar parecer jurídico e decidir se aceita o risco, começar a v1 só no Android, ou adotar outra biblioteca?
-4. Aceita o custo de um **plugin Capacitor nativo** (Swift + Kotlin/Java) e de acompanhar uma biblioteca cujo uso externo não é suportado?
+- **Suíte PQ em rascunho:** a suíte escolhida depende de features opcionais do OpenMLS e de um rascunho IETF; os identificadores já mudaram e podem mudar de novo, quebrando a compatibilidade. Se isso ocorrer, a migração usa os mecanismos do próprio MLS, como `ReInit`, ou a criação de uma nova conversa com nova criptografia, preservando o histórico local. Todas as mensagens de transporte levam uma versão do envelope para permitir atualização coordenada dos apps. Não migrar para suíte clássica.
+- **Escopo da auditoria:** a auditoria da SRLabs é de 2025–2026 e não indica cobertura das suítes PQ. Revisar o plugin e as dependências antes de liberar o app.
+- **WebView:** a UI roda em WebView; XSS ou dependência comprometida poderia ler o plaintext exibido ou digitado. Mitigação: material privado nunca no JS; CSP restrita; cuidado com dependências.
+- **MITM pelo servidor:** ver Verificação de contato.
+- **Pós-quântico restante:** a suíte híbrida protege a confidencialidade contra quem grava agora para decifrar depois, mas a autenticação usa Ed25519 e não protege contra um adversário quântico ativo.
+- **Complexidade e sincronização:** MLS exige mais controle de estado que o Olm; perda de ordem ou divergência de época pode impedir a leitura de mensagens. Mitigação: ordenação atômica no servidor e recriação da conversa quando não for possível recuperar, sempre verificando a mesma identidade.
+- **Metadados:** o servidor continua sabendo quais contas se comunicam e quais envelopes iniciam ou atualizam conversas.
+- **Licenças transitivas:** além do OpenMLS MIT, dependências como `hpke-rs` e UniFFI são MPL-2.0. Não modificar esses arquivos; conferir todas as dependências no CI.
+- **Complexidade nativa:** manter build Rust para iOS e Android aumenta o custo de CI; o OpenMLS compila para esses alvos, mas não os testa no próprio CI.
 
 ## Envolvidos
 
 - MPC Security (autor da proposta)
 - MPC Team Lead (atribuição)
-- Gustavo Menezes (decisão e merge)
+- Gustavo Menezes (decisões sobre licença, plataformas e pós-quântico; merge)
