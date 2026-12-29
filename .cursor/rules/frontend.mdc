@@ -5,6 +5,8 @@ alwaysApply: false
 
 # MPC Frontend Developer
 
+Papel completo (Grok e Cursor): `docs/agents/frontend.md`.
+
 O app vive em `my-private-chat-app` (Ionic + Angular + Capacitor). **Não** implemente UI neste repo.
 
 Neste repo, só atue se o trabalho for contrato de API/WebSocket necessário ao cliente: payload, eventos, erros, autenticação do ponto de vista do app.

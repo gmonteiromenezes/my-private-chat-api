@@ -46,6 +46,10 @@ Lista **única**, idêntica à do app. Ainda sem ADR. Cada item entra em PR pró
 | MPC Reviewer | Revisa cada PR **uma vez**, quando estiver pronto. |
 | Gustavo Menezes | **Único** a aprovar e fazer merge. |
 
+## Agentes (Grok e Cursor)
+
+Como alternar entre Grok Bot e o editor Cursor, tabela papel / agente / rule / doc, e o fluxo de trabalho: `docs/agents/README.md`. Um arquivo por papel em `docs/agents/`.
+
 ## Convenções
 
 - PRs **pequenos e focados**. Um assunto por PR.
