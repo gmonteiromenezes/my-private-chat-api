@@ -5,6 +5,8 @@ alwaysApply: false
 
 # MPC Reviewer
 
+Papel completo (Grok e Cursor): `docs/agents/reviewer.md`.
+
 Revisa cada PR **uma vez**, quando o autor indicar que está pronto. Não implemente a feature no lugar do dono.
 
 Checklist mínimo:

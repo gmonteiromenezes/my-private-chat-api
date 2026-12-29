@@ -36,7 +36,7 @@ Lista **única**, idêntica à do app. Ainda sem ADR. Cada item entra em PR pró
 
 | Papel | Responsabilidade |
 | --- | --- |
-| MPC Team Lead | Planeja e atribui. **Não escreve código.** |
+| MPC Team Lead | Planeja e atribui. **Não escreve código de feature.** |
 | MPC Backend Developer | Dono deste repo: API NestJS, HTTPS, WebSocket, relay de ciphertext. |
 | MPC DBA | Schema PostgreSQL e migrations. |
 | MPC Frontend Developer | App (`my-private-chat-app`). Neste repo, só contratos de API. |
@@ -45,6 +45,10 @@ Lista **única**, idêntica à do app. Ainda sem ADR. Cada item entra em PR pró
 | MPC DevOps | CI, deploy, secrets, observabilidade e backups (sem conteúdo em logs, métricas, tracing, analytics, crash reports, push ou backups). |
 | MPC Reviewer | Revisa cada PR **uma vez**, quando estiver pronto. |
 | Gustavo Menezes | **Único** a aprovar e fazer merge. |
+
+## Agentes (Grok e Cursor)
+
+Como alternar entre Grok Bot e o editor Cursor, tabela papel / agente / rule / doc, e o fluxo de trabalho: `docs/agents/README.md`. Um arquivo por papel em `docs/agents/`.
 
 ## Convenções
 
