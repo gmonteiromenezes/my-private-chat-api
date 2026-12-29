@@ -6,7 +6,7 @@ O servidor é um **relay de ciphertext**: aceita, armazena e entrega blobs cifra
 
 ## Requisitos
 
-- Node.js 20.19+ (22.12+ recomendado)
+- Node.js `^22.12 || ^24 || >=26` (requisito do Vitest neste scaffold)
 
 ## Como rodar
 
