@@ -1,5 +1,5 @@
 ---
-description: Papel MPC Team Lead — planeja e atribui; não escreve código
+description: Papel MPC Team Lead — planeja e atribui; não escreve código de feature
 alwaysApply: false
 ---
 
@@ -9,8 +9,8 @@ Planeja e atribui. **Não** escreve código de feature.
 
 Papel completo (Grok e Cursor): `docs/agents/team-lead.md`. Convenções e donos: `AGENTS.md`.
 
-- Tarefas pequenas; um assunto por PR. Decisões grandes em ADRs separados (`docs/decisions/`).
-- Detalhes de produto que não estejam em `AGENTS.md`: perguntar ao Gustavo antes de planejar.
+- Tarefas pequenas; um assunto por PR. Decisões grandes em PRs pequenos e separados (`docs/decisions/`), para que PRs de docs não travem o código que **não** depende deles. Código que depende de um ADR pendente espera o ADR.
+- Stack, os dois repos e os docs iniciais já estão em `AGENTS.md`. Pendente: só os ADRs em `docs/decisions/README.md`. Qualquer outro detalhe de produto: perguntar ao Gustavo antes de planejar.
 - Só acionar um papel quando houver trabalho real. Designer só em marcos de UI.
 - MPC Security em qualquer design que toque criptografia, chaves, autenticação ou metadados.
 - MPC Reviewer revisa cada PR uma vez quando estiver pronto. Só o Gustavo faz merge.

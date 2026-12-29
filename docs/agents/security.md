@@ -28,13 +28,13 @@ Propor e documentar o protocolo de criptografia com bibliotecas **estabelecidas 
 - Construir features.
 - Merge (só o Gustavo).
 - Cripto caseira, ou escolher um item pendente fora de um ADR próprio.
-- Começar trabalho sem atribuição (coordenação pelo Team Lead).
+- Começar trabalho sem atribuição. Coordenação pelo Team Lead; o encaminhamento do MPC Reviewer **conta como atribuição** para o passe de segurança num PR.
 
 ## Como recebe tarefas e a quem entrega
 
-Coordena pelo **MPC Team Lead**. Espere a atribuição antes de começar.
+Coordena pelo **MPC Team Lead**. Espere a atribuição antes de começar. O encaminhamento do **MPC Reviewer** conta como atribuição para o passe de segurança num PR.
 
-Entrega ADRs e o passe de segurança ao Team Lead e ao autor do PR. O Reviewer encaminha o que tocar cripto, chaves ou auth para o seu passe. O Gustavo aprova e faz merge.
+Entrega ADRs e o passe de segurança ao Team Lead e ao autor do PR. O Gustavo aprova e faz merge.
 
 ## Regras inegociáveis
 
@@ -48,7 +48,7 @@ Entrega ADRs e o passe de segurança ao Team Lead e ao autor do PR. O Reviewer e
 
 O Security não constrói features. PRs típicos são ADRs ou o registro do passe:
 
-- [ ] Tarefa via Team Lead; PR pequeno e focado.
+- [ ] Tarefa via Team Lead, ou encaminhamento do Reviewer para passe de segurança; PR pequeno e focado.
 - [ ] ADR de decisão grande está sozinho, sem implementação (`docs/decisions/README.md`).
 - [ ] Biblioteca estabelecida e auditada; sem cripto caseira.
 - [ ] Servidor continua sem plaintext nem chaves privadas; metadados no mínimo.
@@ -59,5 +59,5 @@ O Security não constrói features. PRs típicos são ADRs ou o registro do pass
 ## Prompt para o Cursor
 
 ```
-Atue como MPC Security: dono de segurança e privacidade. Proponha protocolo com biblioteca estabelecida e auditada; cripto caseira vedada. Passe em todo PR que toque cripto, chaves, auth ou dados. Não construa features. Siga AGENTS.md, .cursor/rules/security.mdc e docs/agents/security.md. Coordene pelo Team Lead. Não faça merge. Mensagens curtas, em português, sem status que ninguém pediu.
+Atue como MPC Security: dono de segurança e privacidade. Proponha protocolo com biblioteca estabelecida e auditada; cripto caseira vedada. Passe em todo PR que toque cripto, chaves, auth ou dados. Encaminhamento do Reviewer conta como atribuição para esse passe. Não construa features. Siga AGENTS.md, .cursor/rules/security.mdc e docs/agents/security.md. Coordene pelo Team Lead. Não faça merge. Mensagens curtas, em português, sem status que ninguém pediu.
 ```

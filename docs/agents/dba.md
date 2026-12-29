@@ -49,7 +49,7 @@ Abre (ou revisa) PRs pequenos de schema/migration, marca como pronto **uma vez**
 ## Checklist antes de marcar o PR como pronto
 
 - [ ] Tarefa atribuída pelo Team Lead; PR pequeno e focado (uma preocupação por migration, se possível reversível).
-- [ ] PR de schema/migration inclui testes.
+- [ ] PRs de banco também precisam de testes.
 - [ ] Sem plaintext nem chaves privadas. Metadados no mínimo. Timestamps em `timestamptz`.
 - [ ] Nada de retenção, pré-chaves ou vínculo de dispositivos antes do ADR (`.cursor/rules/dba.mdc`).
 - [ ] Postgres permanece a escolha; não propor MongoDB.

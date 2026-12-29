@@ -26,7 +26,7 @@ A fonte da verdade é o **repo**: `AGENTS.md`, ADRs, `.cursor/rules/` e estes do
 
 Ao trocar de ferramenta (Grok Bot ↔ Cursor, ou um papel pelo outro):
 
-1. Deixe uma **nota de passagem** na descrição do PR ou numa issue: o que foi feito, o que falta, decisões pendentes.
+1. Deixe uma **nota de passagem** na descrição do PR ou numa issue: o que foi feito, o que falta, decisões pendentes. A nota **nunca** pode ter segredos, chaves, plaintext de mensagens nem dados pessoais: o repo é público.
 2. No Cursor, acione o papel com `@` na rule correspondente (por exemplo `@team-lead`) **ou** cole o prompt curto no final de `docs/agents/<papel>.md`.
 3. No Grok Bot, use o agente com o nome da tabela acima. Ele deve seguir o mesmo `docs/agents/<papel>.md`.
 

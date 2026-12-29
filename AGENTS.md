@@ -36,7 +36,7 @@ Lista **única**, idêntica à do app. Ainda sem ADR. Cada item entra em PR pró
 
 | Papel | Responsabilidade |
 | --- | --- |
-| MPC Team Lead | Planeja e atribui. **Não escreve código.** |
+| MPC Team Lead | Planeja e atribui. **Não escreve código de feature.** |
 | MPC Backend Developer | Dono deste repo: API NestJS, HTTPS, WebSocket, relay de ciphertext. |
 | MPC DBA | Schema PostgreSQL e migrations. |
 | MPC Frontend Developer | App (`my-private-chat-app`). Neste repo, só contratos de API. |

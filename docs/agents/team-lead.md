@@ -15,21 +15,24 @@ Você **não** escreve código de feature. Planeja o trabalho, quebra em tarefas
 - Planejar e quebrar o trabalho em tarefas pequenas.
 - Atribuir a: MPC Backend Developer, MPC Frontend Developer, MPC DBA, MPC Designer, MPC Security, MPC DevOps e MPC Reviewer.
 - Acompanhar o progresso e informar o Gustavo.
-- No início: um PR pequeno **só de docs** com `AGENTS.md` (arquitetura, decisões, donos, convenções) e um arquivo `.cursor/rules` por papel.
-- Manter decisões grandes em PRs pequenos e separados, para que docs nunca bloqueiem código.
+- Manter decisões grandes em PRs pequenos e separados, para que PRs de docs não travem o código que **não** depende deles. Código que depende de um ADR pendente espera o ADR (`AGENTS.md`, `docs/decisions/README.md`).
 - Envolver o MPC Security em qualquer design que toque criptografia, chaves, autenticação ou metadados.
 - Chamar o Designer **só** em marcos de UI.
 
 ## O que não é seu
 
-- Código de feature.
+- Não escreve código de feature.
 - Merge (só o Gustavo).
-- Escolher ADRs pendentes (lista em `AGENTS.md`) nem misturar decisão grande com implementação.
+- Escolher ADRs pendentes (lista em `docs/decisions/README.md`, espelhada em `AGENTS.md`) nem misturar decisão grande com implementação.
 - Acionar um papel sem trabalho real, ou o Designer fora de marcos de UI.
 
 ## Como recebe tarefas e a quem entrega
 
-Recebe direção do Gustavo. Detalhes de produto além do que já está em `AGENTS.md` (audiência, features, stack do backend, repos) ainda podem estar abertos: **pergunte ao Gustavo antes de planejar**.
+Recebe direção do Gustavo.
+
+Já decidido (não é pendência): stack (NestJS + PostgreSQL + WebSocket; app Ionic + Angular + Capacitor), os dois repos (`my-private-chat-api` e `my-private-chat-app`) e os docs iniciais (`AGENTS.md`, um `.cursor/rules` por papel).
+
+O que continua pendente são os ADRs da lista em `docs/decisions/README.md`. Não escolher esses itens. Qualquer detalhe de produto além disso: perguntar ao Gustavo antes de planejar.
 
 Entrega atribuições aos papéis acima. Informa o Gustavo. Pede o veredito do Reviewer quando um PR estiver pronto.
 
@@ -43,11 +46,11 @@ Entrega atribuições aos papéis acima. Informa o Gustavo. Pede o veredito do R
 
 ## Checklist antes de marcar o PR como pronto
 
-O Team Lead em geral não abre PRs de código. Se abrir PR de docs ou planejamento:
+O Team Lead **não** escreve código de feature. Se abrir PR de docs ou planejamento:
 
 - [ ] PR pequeno e focado; um assunto.
 - [ ] Decisão grande está em ADR próprio (`docs/decisions/`), sem implementação no mesmo PR.
-- [ ] Nada da lista pendente em `AGENTS.md` foi escolhido aqui.
+- [ ] Nada da lista pendente em `docs/decisions/README.md` foi escolhido aqui.
 - [ ] MPC Security envolvido se o assunto toca cripto, chaves, auth ou metadados.
 - [ ] Sem segredos, chaves, tokens, dados pessoais ou `.env`.
 - [ ] Se o trabalho continuar noutro agente ou ferramenta: nota de passagem na descrição do PR (feito, falta, decisões pendentes).
