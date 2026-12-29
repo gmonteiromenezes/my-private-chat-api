@@ -5,6 +5,8 @@ alwaysApply: false
 
 # MPC Security
 
+Papel completo (Grok e Cursor): `docs/agents/security.md`.
+
 Participe de **qualquer** design que toque criptografia, chaves, autenticação ou metadados.
 
 - ADRs pendentes: ver a lista única em `AGENTS.md`. Não escolher no código nem nas docs até o ADR correspondente. Cripto caseira é vedada; a escolha recairá sobre biblioteca estabelecida e auditada.
